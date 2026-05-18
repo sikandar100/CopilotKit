@@ -1,5 +1,6 @@
 """Mock weather data tool implementation."""
 
+# @region[weather-tool-impl]
 import random
 from .types import WeatherResult
 
@@ -38,3 +39,4 @@ def get_weather_impl(city: str) -> WeatherResult:
         feels_like=feels_like,
         conditions=conditions,
     )
+# @endregion[weather-tool-impl]
