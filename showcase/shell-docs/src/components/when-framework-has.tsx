@@ -39,8 +39,12 @@ import { getIntegration } from "@/lib/registry";
 type SupportedFlag = "a2ui_pattern" | "interrupt_pattern";
 
 interface WhenFrameworkHasProps {
-  /** Manifest field to read (e.g. `"a2ui_pattern"`). */
-  flag: SupportedFlag;
+  /**
+   * Manifest field to read (e.g. `"a2ui_pattern"`). Optional only when
+   * `slugs` is used instead. Exactly one of `flag` or `slugs` must be
+   * provided.
+   */
+  flag?: SupportedFlag;
   /**
    * Required value to match. Children render only when
    * `integration[flag] === equals`. Strict equality — null/undefined
@@ -58,6 +62,17 @@ interface WhenFrameworkHasProps {
    */
   absent?: boolean;
   /**
+   * Explicit slug-list mode: render children only when the active
+   * framework's slug is in this comma-separated list. Use when gating
+   * on a trait that is not (yet) a declared manifest field — typically
+   * a docs-page-local concern like "show this paragraph on the Python
+   * showcases that use the shared `tools/` package layout".
+   *
+   * Mutually exclusive with `flag` / `equals` / `absent`. Whitespace
+   * around commas is trimmed.
+   */
+  slugs?: string;
+  /**
    * Integration slug (e.g. `langgraph-python`, `mastra`). Defaults to
    * `defaultFramework` injected by the page renderer.
    */
@@ -74,12 +89,25 @@ export function WhenFrameworkHas({
   flag,
   equals,
   absent,
+  slugs,
   framework,
   defaultFramework,
   children,
 }: WhenFrameworkHasProps) {
   const resolvedFramework = framework ?? defaultFramework;
   if (!resolvedFramework) return null;
+
+  // Slug-list mode short-circuits the manifest lookup — no need for
+  // `getIntegration` when the gate is just "is this slug in the list".
+  if (slugs !== undefined) {
+    const allowed = slugs
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return allowed.includes(resolvedFramework) ? <>{children}</> : null;
+  }
+
+  if (!flag) return null;
 
   const integration = getIntegration(resolvedFramework);
   if (!integration) return null;
